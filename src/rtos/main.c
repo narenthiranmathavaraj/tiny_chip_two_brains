@@ -67,7 +67,7 @@ void USART1_Interrupt_Init(void) {
     USART1->CR1 |= USART_CR_RXNEIE;
 
     /* 2. Set priority (0 = highest, 15 = lowest on STM32F100) and enable in NVIC */
-    // NVIC_SetPriority(USART1_IRQn, 2);
+    // NVIC_SetPriority(USART1_IRQn, 6); //then can be used for fro ISR function
     NVIC_ISER->NVIC_ISER1 |= (1U << 5);/* Enable USART1 interrupt in NVIC (IRQ number 37, which is in ISER1) */
 }
 
@@ -127,14 +127,14 @@ void USART1_IRQHandler(void)
             );
         }
     }
-
+    /* o USART1 runs at priority 0 is it wrong (changed) an ISR that calls ...FromISR functions must be numerically ≥ configMAX_SYSCALL_INTERRUPT_PRIORITY (yours is 5).*/
     portYIELD_FROM_ISR(xHigherPriorityTaskWoken); //requests a context switch after the ISR.
 }
 
 void vApplicationStackOverflowHook(TaskHandle_t task, char *name)
 {
     (void)task;
-    (void)name;
+    (void)name; // silences "unused parameter" warnings
 
     while (1)
     {
@@ -145,7 +145,7 @@ void vApplicationStackOverflowHook(TaskHandle_t task, char *name)
 
 void vApplicationIdleHook(void)
 {
-    __asm volatile ("wfi"); //wait for interrupt
+    __asm volatile ("wfi"); //wait for interrupt  saves power
 }
 
 
@@ -195,7 +195,8 @@ uint32_t xorshift32(uint32_t *state) {
     *state = x;
     return x;
 }
-
+/* This is Marsaglia's xorshift (2003). The shift amounts 13, 17, 5
+ were chosen so the sequence visits every non-zero 32-bit value once before repeating: a period of 2³² − 1.*/
 
 uint32_t random_n(uint32_t *state, uint32_t n) {
     if (n == 0) {
@@ -247,7 +248,7 @@ void rtos_motivation(void *arg)
             "                                                    -RTOS Master Oogway"
 
         };
-        uint32_t seed = xTaskGetTickCount() ^ (uint32_t)xTaskGetCurrentTaskHandle();
+        uint32_t seed = xTaskGetTickCount();
         uint32_t idx = random_n(&seed, 9);
         bool task_finished = false;
 		while(!task_finished)
@@ -272,7 +273,8 @@ void rtos_monkeytype(void *arg)
         // Sleep until user selects WPM
 
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
-
+         //pdTRUE like a binary semaphore
+         //pdFalse like a counting semaphore
         USART1_SendString_RTOS(
         "\r\n"
         "========================================\r\n"
@@ -382,8 +384,8 @@ void welcome_screen(void *arg)
                             case WPM:
                                 uart_buf_locked = 1;
                                 USART1_SendString("\r\n");
-                                xTaskNotifyGive(rtos_monkeytype_task);
-                                ulTaskNotifyTake(pdTRUE, portMAX_DELAY); // Pauses welcome_screen_task until quote finishes
+                                xTaskNotifyGive(rtos_monkeytype_task); // x = a FreeRTOS type (here TaskHandle_t)
+                                ulTaskNotifyTake(pdTRUE, portMAX_DELAY); // Pauses welcome_screen_task until quote finishes "wait until someone pokes me" with pdTrue  count as one wake-up
 
                                 break;
                             case MOTO:
@@ -419,8 +421,7 @@ void uart_init(void)
 	USART1->CR1 = USART_CR_UE | USART_CR_TE | USART_CR_RE; // no effect in simulation, but needed for real hardware
 	USART1->CR2 = 0;
 	USART1->CR3 = 0;
-	USART1->GTPR = 0; //Adds a "Breathing Room" Pause
-	USART1->BRR = (8000000U + (115200U / 2U)) / 115200U; // Evaluates to 69 (0x45)
+	USART1->BRR = 8000000U / 115200U; // Evaluates to 69 (0x45)
 }
 
 
@@ -470,7 +471,7 @@ void main(void)
         &rtos_motivation_task
     );
 
-    if (result1 != 0 && result2 != 0  && result3 != 0){
+    if (result1 == 1 && result2 == 1 && result3 == 1){ //pdPass =1 Project Definition
        vTaskStartScheduler();
     }
     while (1);

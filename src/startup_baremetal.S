@@ -15,7 +15,12 @@
 
 .section .vectors, "a"
 .align 8
-/*C can configure and enable interrupts and implement their handlers.
+/*
+
+On ARM, .align N means "align to 2ᴺ bytes":
+.align 8  →  2⁸ = 256-byte boundary  (the address must end in 0x00)
+ because the NVIC forms vector addresses by OR-ing VTOR (Vector Table Offset Register) with the exception offset.
+C can configure and enable interrupts and implement their handlers.
 The startup vector table is still needed to tell the processor where those handlers are located.*/
 vector_table:
 

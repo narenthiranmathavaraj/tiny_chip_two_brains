@@ -3,6 +3,16 @@
 #include "ringbuf.h"
 #include "uart.h"
 
+/*
+In QEMU, every peripheral is always on. On a real chip, each peripheral's clock is off after reset to save power.
+Writes to a peripheral with no clock are ignored, so the UART stays silent.
+
+
+QEMU's board model runs at 24 MHz but doesn't simulate baud timing,
+so the mismatch goes unnoticed. A real chip starts at 8 MHz (HSI)
+*/
+
+
 ringbuf_t uart_rx_buffer;
 volatile uint32_t tick_ms = 0; //Declare tick_ms with the volatile keyword so the CPU always reads the fresh value from RAM.
 
@@ -25,7 +35,8 @@ void USART1_Interrupt_Init(void) {
 
     /* 2. Set priority (0 = highest, 15 = lowest on STM32F100) and enable in NVIC */
     // NVIC_SetPriority(USART1_IRQn, 2);
-    NVIC_ISER->NVIC_ISER1 |= (1U << 5);/* Enable USART1 interrupt in NVIC (IRQ number 37, which is in ISER1) */
+    NVIC_ISER->NVIC_ISER1 |= (1U << 5);/* Enable USART1 interrupt in
+     NVIC (IRQ number 37, which is in ISER1) and is the the highest rpiouty here*/
 }
 void USART1_SendString(const char *str) {
     while (*str) {
@@ -80,8 +91,7 @@ void uart_init(void)
 	USART1->CR1 = USART_CR_UE | USART_CR_TE | USART_CR_RE; // no effect in simulation, but needed for real hardware
 	USART1->CR2 = 0;
 	USART1->CR3 = 0;
-	USART1->GTPR = 0; //Adds a "Breathing Room" Pause
-	USART1->BRR = (8000000U + (115200U / 2U)) / 115200U; // Evaluates to 69 (0x45)
+	USART1->BRR = 8000000U / 115200U; // Evaluates to 69 (0x45)
 }
 
 void main(void) {

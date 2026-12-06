@@ -9,7 +9,12 @@
  * 1. VECTOR TABLE
  * ===================================================== */
 /*C can configure and enable interrupts and implement their handlers.
-The startup vector table is still needed to tell the processor where those handlers are located.*/
+The startup vector table is still needed to tell the processor where those handlers are located.
+"a" = allocatable: "this section takes up space in the target's memory and must be loaded there.
+Without "a"
+
+The GNU assembler manual says: if a section name isn't one it recognises and you give no flags, the section gets no flags. Not allocated, not writable, not executable.
+ Names like .text and .data get their flags automatically, but .vectors is a custom name, so it gets nothing.*/
 .section .vectors, "a"
 .align 8
 
