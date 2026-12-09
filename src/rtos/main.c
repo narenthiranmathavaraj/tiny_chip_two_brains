@@ -128,7 +128,7 @@ void USART1_IRQHandler(void)
         }
     }
     /* o USART1 runs at priority 0 is it wrong (changed) an ISR that calls ...FromISR functions must be numerically ≥ configMAX_SYSCALL_INTERRUPT_PRIORITY (yours is 5).*/
-    portYIELD_FROM_ISR(xHigherPriorityTaskWoken); //requests a context switch after the ISR.
+    portYIELD_FROM_ISR(xHigherPriorityTaskWoken); //requests a context switch (interrupted task or the high prioirty taskk) after the ISR.
 }
 
 void vApplicationStackOverflowHook(TaskHandle_t task, char *name)
