@@ -68,7 +68,7 @@ void USART1_Interrupt_Init(void) {
     USART1->CR1 |= USART_CR_RXNEIE;
 
     /* 2. Set priority (0 = highest, 15 = lowest on STM32F100) and enable in NVIC */
-    NVIC_IPR[USART1_IRQn] = (6U << 4);              // 2. priority 6 → 0x60  (BEFORE enabling)
+    NVIC_IPR[USART1_IRQn] = (6U << 4);              // 2. priority 6
 
     NVIC_ISER->NVIC_ISER1 = (1U << (USART1_IRQn - 32)); // 3. enable IRQ 37 (bit 5 of ISER1)
 }
@@ -129,7 +129,6 @@ void USART1_IRQHandler(void)
             );
         }
     }
-    /* o USART1 runs at priority 0 is it wrong (changed) an ISR that calls ...FromISR functions must be numerically ≥ configMAX_SYSCALL_INTERRUPT_PRIORITY (yours is 5).*/
     portYIELD_FROM_ISR(xHigherPriorityTaskWoken); //requests a context switch (interrupted task or the high prioirty taskk) after the ISR.
 }
 
