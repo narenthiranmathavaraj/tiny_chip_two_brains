@@ -61,14 +61,16 @@ void int_to_string(size_t num, char *str)
         str[i - j - 1] = temp;
     }
 }
-
+#define NVIC_IPR      ((volatile uint8_t *) 0xE000E400)   // byte-addressable array
+#define USART1_IRQn   37U
 void USART1_Interrupt_Init(void) {
     /* 1. Enable the RXNE [RX buffer not empty] (Read Data Register Not Empty) interrupt in USART1 */
     USART1->CR1 |= USART_CR_RXNEIE;
 
     /* 2. Set priority (0 = highest, 15 = lowest on STM32F100) and enable in NVIC */
-    // NVIC_SetPriority(USART1_IRQn, 6); //then can be used for fro ISR function
-    NVIC_ISER->NVIC_ISER1 |= (1U << 5);/* Enable USART1 interrupt in NVIC (IRQ number 37, which is in ISER1) */
+    NVIC_IPR[USART1_IRQn] = (6U << 4);              // 2. priority 6 → 0x60  (BEFORE enabling)
+
+    NVIC_ISER->NVIC_ISER1 = (1U << (USART1_IRQn - 32)); // 3. enable IRQ 37 (bit 5 of ISER1)
 }
 
 
